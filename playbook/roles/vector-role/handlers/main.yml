@@ -1,7 +1,0 @@
-# SPDX-License-Identifier: MIT-0
----
-- name: Restart vector
-  ansible.builtin.systemd:
-    name: vector
-    daemon_reload: true
-    state: restarted
