@@ -1,13 +1,7 @@
+# для развертывания виртуалок использован OrbStack
 ---
-el:
+clickhouse:
   hosts:
-    fedora:
-      ansible_connection: docker
-deb:
-  hosts:
-    ubuntu:
-      ansible_connection: docker
-local:
-  hosts:
-    localhost:
-      ansible_connection: local
+    clickhouse-01:
+      ansible_host: orb
+      ansible_user: ubuntu
