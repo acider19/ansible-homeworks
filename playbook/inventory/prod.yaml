@@ -1,7 +1,19 @@
-# для развертывания виртуалок использован OrbStack
+# для локального развертывания виртуалок на MacBook использован OrbStack
 ---
 clickhouse:
   hosts:
     clickhouse-01:
       ansible_host: orb
-      ansible_user: ubuntu
+      ansible_user: ubuntu-ch
+
+vector:
+  hosts:
+    vector-01:
+      ansible_host: orb
+      ansible_user: ubuntu-vector
+
+lighthouse:
+  hosts:
+    lighthouse-01:
+      ansible_host: orb
+      ansible_user: ubuntu-lh

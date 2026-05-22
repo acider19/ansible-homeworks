@@ -1,6 +1,10 @@
 ---
-clickhouse_version: "22.3.3.44"
+# название базы данных
+clickhouse_database: logs
 clickhouse_packages:
+  # клиент
   - clickhouse-client
+  # сервер
   - clickhouse-server
+  # общие бинари
   - clickhouse-common-static

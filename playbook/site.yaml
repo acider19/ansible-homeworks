@@ -1,8 +1,9 @@
-# плейбук site2.yaml
+# плейбук site.yaml
 ---
-# плей №1
+# -=плей №0=-
+# имя плея №0
 - name: Test all hosts for accessability
-# применяется ко всем хостам из inventory
+  # применяется ко всем хостам из inventory
   hosts: all
   # отключить сбор фактов (информации о системе).
   # Экономит время, т.к. для ping-проверки факты не нужны
@@ -14,11 +15,114 @@
       # модуль ping — проверяет доступность хоста и работоспособность Python на нём
       ansible.builtin.ping:
 
-# плей №2
+# -=плей №1.1=-
+# имя плея №1.1
+- name: Install nginx
+  hosts: lighthouse
+  # теги
+  tags:
+    - nginx
+  # эскалация привилегий — все задачи будут выполняться с правами root (sudo). Действует на весь плей
+  become: true
+  # Handler — специальная задача, которая не выполняется автоматически при каждом запуске
+  # Она срабатывает только если какая-либо задача отправит уведомление (notify).
+  # Здесь объявлен обработчики Start-nginx и Reload-nginx, которые запускают или перезапускают сервер NGINX.
+  handlers:
+    - name: Start-nginx
+      # запуск сервера NGINX
+      ansible.builtin.service:
+        name: nginx
+        state: started
+    - name: Reload-nginx
+      # перезапуск сервера NGINX
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+  tasks:
+    - name: NGINX | Install nginx package
+      # установка пакета NGINX
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+      # запуск обработчика Start-nginx
+      notify:
+        - Start-nginx
+    - name: NGINX | Create config
+      # создание конфигурационного файла NGINX на основе шаблона
+      ansible.builtin.template:
+        # копирование шаблона nginx.conf.j2 в /etc/nginx/nginx.conf
+        src: nginx.conf.j2
+        dest: /etc/nginx/nginx.conf
+        # установка владельца и прав доступа
+        owner: root
+        mode: '0644'
+      # запуск обработчика Reload-nginx
+      notify:
+        - Reload-nginx
+
+# плей №1.2
+# имя плея №1.2
+- name: Install and configure LightHouse
+  # эскалация привилегий — все задачи будут выполняться с правами root (sudo). Действует на весь плей
+  become: true
+  hosts: lighthouse
+  # теги
+  tags:
+    - lighthouse
+    # Handler — специальная задача, которая не выполняется автоматически при каждом запуске
+    # Она срабатывает только если какая-либо задача отправит уведомление (notify).
+    # Здесь объявлен обработчикReload-nginx, который перезапускает сервер NGINX.
+  handlers:
+    - name: Reload-nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+  # предзадача — устанавливает зависимости перед выполнением основной задачи
+  pre_tasks:
+    - name: Lighthouse | Install dependencies
+      # установка пакетов
+      ansible.builtin.apt:
+        # обновление кэша перед установкой пакетов
+        update_cache: true
+        # список пакетов для установки
+        pkg:
+          - git
+        # установка пакетов только если они еще не установлены
+        state: present
+  # задачи
+  tasks:
+    # клонирование репозитория
+    - name: Lighthouse | Clone repository
+      ansible.builtin.git:
+        # адрес репозитория
+        repo: "{{ lighthouse_repo }}"
+        # директория для клонирования
+        dest: "{{ lighthouse_dir }}"
+        # ветка для клонирования
+        version: "{{ lighthouse_branch }}"
+        # если в целевой директории уже есть локальные изменения, Ansible их перезапишет, чтобы привести репозиторий к нужному состоянию.
+        force: true
+    # создание конфигурационного файла для Nginx
+    - name: Lighthouse | Create config
+      ansible.builtin.template:
+        # шаблон для создания конфигурационного файла
+        src: lighthouse.conf.j2
+        # путь к файлу, куда будет записан результат
+        dest: /etc/nginx/conf.d/default.conf
+        # установка владельца и прав доступа
+        owner: root
+        mode: '0644'
+      # вызов обработчика для перезагрузки Nginx после изменения конфигурационного файла
+      notify:
+        - Reload-nginx
+
+# -=плей №2=-
 # имя плея №2
 - name: Install Clickhouse
   # эскалация привилегий — все задачи будут выполняться с правами root (sudo). Действует на весь плей
   become: true
+  tags:
+    - clickhouse
   # плей выполняется только на хостах, принадлежащих группе clickhouse в inventory
   hosts: clickhouse
 
@@ -81,13 +185,8 @@
     # установка пакетов clickhouse
     - name: Install clickhouse packages
       ansible.builtin.apt:
-        pkg:
-          # общие бинари
-          - clickhouse-common-static
-          # клиент
-          - clickhouse-client
-          # сервер
-          - clickhouse-server
+        # пакеты из vars.yaml
+        pkg: "{{ clickhouse_packages }}"
       # ключевое слово notify отправляет уведомление обработчику "Start clickhouse service".
       # Обработчик выполнится не сразу, а в конце списка задач (если не задан flush_handlers)
       notify: Start clickhouse service
@@ -98,7 +197,7 @@
 
     # модуль command выполняет shell-команду для создания БД в clickhouse
     - name: Create database
-      ansible.builtin.command: "clickhouse-client -q 'create database logs;'"
+      ansible.builtin.command: "clickhouse-client -q 'create database {{ clickhouse_database }};'"
       # сохраняет результат выполнения (stdout, stderr, код возврата) в переменную create_db
       register: create_db
       # условие, при котором задача считается проваленной (0 - успешно, 82 - уже есть БД)
@@ -111,10 +210,11 @@
 
 # плей №3
 # имя плея №3
-# единый плей: установка и настройка Vector
 - name: Install and configure Vector
   become: true
-  hosts: clickhouse
+  tags:
+    - vector
+  hosts: vector
   tasks:
     - name: Ensure Vector installation directory exists
       ansible.builtin.file:
@@ -125,9 +225,9 @@
       # Модуль unarchive умеет скачивать архив из сети и распаковывать его на целевой машине
       ansible.builtin.unarchive:
         # URL архива для ARM64 (aarch64). Версия и архитектура зафиксированы явно.
-        src: "https://packages.timber.io/vector/0.55.0/vector-0.55.0-aarch64-unknown-linux-musl.tar.gz"
+        src: "https://packages.timber.io/vector/{{ vector_version }}/vector-{{ vector_version }}-{{ vector_arch }}.tar.gz"
         # директория, куда будет распакован архив
-        dest: /opt/vector
+        dest: "{{ vector_install_dir }}"
         # указывает, что источник (src) находится не на управляющей машине, а в сети
         remote_src: true
         # передаётся утилите tar. Убирает один верхний уровень вложенности архива, чтобы содержимое оказалось сразу в /opt/vector, а не в /opt/vector/vector-...
@@ -143,7 +243,7 @@
       # Модуль file управляет файлами и директориями.
       ansible.builtin.file:
         # директория, где будет храниться конфигурация Vector.
-        path: /etc/vector
+        path: "{{ vector_config_dir }}"
         # гарантирует, что путь является директорией (создаст, если отсутствует)
         state: directory
         # права доступа: владелец — чтение/запись/исполнение, группа и остальные — чтение/исполнение
@@ -154,7 +254,7 @@
       # Модуль group управляет группами пользователей в системе.
       ansible.builtin.group:
         # имя системной группы, от которой будет запускаться сервис Vector.
-        name: vector
+        name: "{{ vector_group }}"
         # создаёт группу как системную, без обычного пользовательского назначения.
         system: true
 
@@ -163,9 +263,9 @@
       # Модуль user управляет пользователями в системе.
       ansible.builtin.user:
         # имя пользователя должно совпадать с User=vector в systemd unit-файле Vector.
-        name: vector
+        name: "{{ vector_user }}"
         # основная группа пользователя.
-        group: vector
+        group: "{{ vector_group }}"
         # создаёт пользователя как системного.
         system: true
         # запрещает интерактивный вход под этим пользователем.
@@ -178,13 +278,13 @@
       # Модуль file создаёт директорию для служебных данных Vector.
       ansible.builtin.file:
         # стандартная директория data_dir, которую Vector проверяет при запуске.
-        path: /var/lib/vector
+        path: "{{ vector_data_dir }}"
         # гарантирует, что путь является директорией.
         state: directory
         # владелец должен совпадать с пользователем, от которого запускается сервис.
-        owner: vector
+        owner: "{{ vector_user }}"
         # группа должна совпадать с группой, от которой запускается сервис.
-        group: vector
+        group: "{{ vector_group }}"
         # права доступа: владелец может читать/писать/исполнять, остальные — читать/исполнять.
         mode: '0755'
 
@@ -195,7 +295,7 @@
         # путь к шаблону относительно директории templates/
         src: vector.yaml.j2
         # целевой путь на хосте
-        dest: /etc/vector/vector.yaml
+        dest: "{{ vector_config_dir }}/vector.yaml"
         # права: владелец может читать/писать, группа и остальные — только читать
         mode: '0644'
       # ключевой момент.
