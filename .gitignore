@@ -3,3 +3,4 @@ TZ.md
 *.retry
 .ansible/
 .DS_Store
+site.yaml.*
