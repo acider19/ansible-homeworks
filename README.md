@@ -7,9 +7,9 @@
 
 Роли подключаются через [requirements.yaml](requirements.yaml):
 
-- `clickhouse` — внешняя роль `AlexeySetevoi/ansible-clickhouse`;
-- `vector-role` — собственная роль для Vector, исходник расположен в [GitHub репозитории](https://github.com/acider19/vector-role);
-- `lighthouse-role` — собственная роль для nginx и LightHouse, исходник расположен в [GitHub репозитории](https://github.com/acider19/lighthouse-role).
+- `clickhouse` — внешняя роль `AlexeySetevoi/ansible-clickhouse`, хранится в [GitHub репозитории](https://github.com/AlexeySetevoi/ansible-clickhouse);
+- `vector-role` — собственная роль для Vector, хранится в [GitHub репозитории](https://github.com/acider19/vector-role);
+- `lighthouse-role` — собственная роль для nginx и LightHouse, хранится в [GitHub репозитории](https://github.com/acider19/lighthouse-role).
 
 Установка ролей:
 
