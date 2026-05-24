@@ -1,4 +1,3 @@
-TZ.md
 *.log
 *.retry
 .ansible/
