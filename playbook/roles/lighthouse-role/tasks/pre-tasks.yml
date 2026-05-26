@@ -1,6 +1,0 @@
-- name: Lighthouse | Install dependencies
-  ansible.builtin.apt:
-    update_cache: true
-    pkg:
-      - git
-    state: present

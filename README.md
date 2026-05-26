@@ -1,56 +1,40 @@
-# Домашнее задание к занятию 5 «Тестирование roles» - Муравский Артем
+# Домашнее задание к занятию 6 «Создание собственных модулей» — Муравский Артем
 
----
----
+## Описание
 
-## Molecule
+Выполнено домашнее задание «Создание собственных модулей».
+Реализован модуль `my_own_module`, создающий текстовый файл на хосте
+по параметрам `path` и `content`. На его основе создана коллекция
+`my_own_collection.my_own_module`, включающая роль `my_own_role`
+с параметрами по умолчанию.
 
-### Репозиторий
+## Состав коллекции
 
-Роль: [acider19/vector-role](https://github.com/acider19/vector-role/tree/1.1.0)
-Тег: 1.1.0
+- **Модуль** `my_own_module` — создаёт файл по пути `path` с содержимым `content`
+- **Роль** `my_own_role` — обёртка над модулем с default-параметрами
+  - `my_own_role_path: /tmp/default_ansible_file.txt`
+  - `my_own_role_content: "Default content from my_own_role"`
 
-- Создан сценарий [default](https://github.com/acider19/vector-role/tree/1.1.0/molecule/default) с несколькими дистрибутивов (almalinux:10, ubuntu:22_04)
-- В [verify.yml](https://github.com/acider19/vector-role/tree/1.1.0/molecule/default/verify.yml) добавлены assert'ы для проверки установки Vector
-- Сценарий тестирования успешно проходит локально (окружение MacOS + OrbStack)
+## Ссылки
 
-Скриншот успешно выполненого сценария (этап `converge`)
+- [Репозиторий коллекции](https://github.com/acider19/my_own_collection)
+- [Релиз 1.0.0](https://github.com/acider19/my_own_collection/releases/tag/1.0.0)
+- [Архив .tar.gz](https://github.com/acider19/my_own_collection/releases/download/1.0.0/my_own_collection-my_own_module-1.0.0.tar.gz)
 
-![molecule_default_success](img/converge.png)
+## Скриншоты
 
+**Шаг 4** — проверка модуля на исполняемость локально
 
-Скриншот успешно выполненого сценария (этап `idempotence`)
+![step_4](img/step_4.png)
 
-![molecule_default_success](img/idempotence.png)
+**Шаг 6** — проверка идемпотентности
 
+![step_6](img/step_6.png)
 
-Скриншот успешно выполненого сценария (этап `verify`)
+**Шаг 15** — установка коллекции из локального архива
 
-![molecule_default_success](img/verify.png)
+![step_15](img/step_15.png)
 
+**Шаг 16** — запуск playbook через установленную коллекцию
 
-Скриншот успешно выполненого сценария (заключительный этап)
-
-![molecule_default_success](img/all.png)
-
----
-
-## Tox
-
-### Репозиторий
-
-Роль: [acider19/vector-role](https://github.com/acider19/vector-role/tree/1.2.0)
-Тег: 1.2.0
-
-- Добавлен облегчённый сценарий [compatibility](https://github.com/acider19/vector-role/tree/1.2.0/molecule/compatibility) с драйвером `molecule_podman`
-- Добавлен [tox.ini](https://github.com/acider19/vector-role/tree/1.2.0/tox.ini) с matrix py37-ansible210, py37-ansible30, py39-ansible210, py39-ansible30
-- Закреплены версии зависимостей в [tox-requirements.txt](https://github.com/acider19/vector-role/tree/1.2.0/tox-requirements.txt)
-- Тестовая матрица проходит успешно (`tox -r`)
-
-Скриншот успешно выполненого сценария команды `tox` в контейнере `aragast/netology:latest` (см. примечание)
-
-![molecule_compatibility_success](img/all2.png)
-
-
-### Примечания
-- Выполнено в контейнере `aragast/netology:latest` с `commands_pre` в [tox.ini](https://github.com/acider19/vector-role/tree/1.2.0/tox.ini) для исправления ошибки `[Podman runtime error](Error: OCI runtime error: crun: msg="flag provided but not defined: -cgroup-manager")`
+![step_16](img/step_16.png)
